@@ -8,28 +8,16 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// MySQL Database Connection
+// TiDB Cloud Database Connection
 const db = mysql.createConnection({
-    host: "localhost",
-    user: "root",
+    host: process.env.DB_HOST,
+    user: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
-    database: "student_management",
-    port: 3306,
-    allowPublicKeyRetrieval: true
-});
-
-// Connect Database
-db.connect((err) => {
-    if (err) {
-        console.log("Database connection failed:", err.message);
-        return;
+    database: process.env.DB_DATABASE,
+    port: Number(process.env.DB_PORT),
+    ssl: {
+        minVersion: "TLSv1.2"
     }
-
-    console.log("MySQL Database Connected Successfully!");
-
-    app.listen(5000, () => {
-        console.log("Server running on port 5000");
-    });
 });
 
 // Home Route
@@ -37,7 +25,7 @@ app.get("/", (req, res) => {
     res.send("Student Management REST API is Running!");
 });
 
-// 1. Register Student (POST)
+// 1. Register Student
 app.post("/students", (req, res) => {
     const { name, email, course, age } = req.body;
 
@@ -55,7 +43,7 @@ app.post("/students", (req, res) => {
     });
 });
 
-// 2. Get All Students (GET)
+// 2. Get All Students
 app.get("/students", (req, res) => {
     const sql = "SELECT * FROM students";
 
@@ -68,10 +56,9 @@ app.get("/students", (req, res) => {
     });
 });
 
-// 3. Get Student by ID (GET)
+// 3. Search Students by Name
 app.get("/students/search/:name", (req, res) => {
     const searchName = "%" + req.params.name + "%";
-
     const sql = "SELECT * FROM students WHERE name LIKE ?";
 
     db.query(sql, [searchName], (err, results) => {
@@ -82,7 +69,8 @@ app.get("/students/search/:name", (req, res) => {
         res.json(results);
     });
 });
-// 4. Update Student (PUT)
+
+// 4. Update Student
 app.put("/students/:id", (req, res) => {
     const { name, email, course, age } = req.body;
 
@@ -105,7 +93,7 @@ app.put("/students/:id", (req, res) => {
     });
 });
 
-// 5. Delete Student (DELETE)
+// 5. Delete Student
 app.delete("/students/:id", (req, res) => {
     const sql = "DELETE FROM students WHERE id = ?";
 
@@ -123,5 +111,19 @@ app.delete("/students/:id", (req, res) => {
         res.json({
             message: "Student deleted successfully!"
         });
+    });
+});
+
+// Connect Database and Start Server
+db.connect((err) => {
+    if (err) {
+        console.log("Database connection failed:", err.message);
+        return;
+    }
+
+    console.log("TiDB Cloud Database Connected Successfully!");
+
+    app.listen(process.env.PORT || 5000, () => {
+        console.log("Server running on port " + (process.env.PORT || 5000));
     });
 });
